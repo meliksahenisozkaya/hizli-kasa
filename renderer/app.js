@@ -1554,13 +1554,18 @@
     // Kasa hareketleri ve veresiye tahsilatları
     const moves = (await DB.range('cash_moves', 'created_at', sIso, eIso)).sort((a, b) => a.created_at.localeCompare(b.created_at));
     const collects = (await DB.range('cari', 'created_at', sIso, eIso)).filter(e => e.type === 'collect');
-    const opens = moves.filter(x => x.type === 'open');
+    // Kasa sıfırlandıysa hesap son sıfırlamadan sonrasına bakar
+    const resets = moves.filter(x => x.type === 'reset'), reset = resets.at(-1) || null;
+    const aft = x => !reset || x.created_at > reset.created_at;
+    const kMoves = moves.filter(aft);
+    const opens = kMoves.filter(x => x.type === 'open');
     const opening = opens.length ? Number(opens.at(-1).amount) : 0;
-    const ins = moves.filter(x => x.type === 'in'), outs = moves.filter(x => x.type === 'out');
-    const collectCash = r2(-collects.filter(e => e.method !== 'card').reduce((a, e) => a + e.amount, 0));
+    const ins = kMoves.filter(x => x.type === 'in'), outs = kMoves.filter(x => x.type === 'out');
+    const cashK = r2(ok.filter(aft).reduce((a, s) => a + payOf(s).cash, 0));
+    const collectCash = r2(-collects.filter(e => e.method !== 'card' && aft(e)).reduce((a, e) => a + e.amount, 0));
     const collectCard = r2(-collects.filter(e => e.method === 'card').reduce((a, e) => a + e.amount, 0));
-    const expected = r2(opening + cash + ins.reduce((a, x) => a + x.amount, 0) - outs.reduce((a, x) => a + x.amount, 0) + collectCash);
-    const counts = moves.filter(x => x.type === 'count');
+    const expected = r2(opening + cashK + ins.reduce((a, x) => a + x.amount, 0) - outs.reduce((a, x) => a + x.amount, 0) + collectCash);
+    const counts = kMoves.filter(x => x.type === 'count');
     const byC = new Map();
     ok.forEach(s => {
       const n = (s.cashier && s.cashier.name) || '—';
@@ -1574,13 +1579,13 @@
       cancelled: sales.length - ok.length, cancelledTotal: sum(sales.filter(s => s.status !== 'completed')),
       firstSale: real.length ? tm(real.at(-1).created_at) : '', lastSale: real.length ? tm(real[0].created_at) : '',
       top: [...topMap.values()].filter(t => t.qty > 0).sort((a, b) => b.total - a.total),
-      kasa: { opening, ins, outs, collectCash, collectCard, expected, count: counts.at(-1) || null, moves, collects },
+      kasa: { opening, reset, cashK, ins, outs, collectCash, collectCard, expected, count: counts.at(-1) || null, moves, collects },
       byCashier: [...byC.values()].sort((a, b) => b.total - a.total)
     };
   }
 
   let repCache = null;
-  const MOVE_LABEL = { open: 'Açılış bakiyesi', in: 'Para girişi', out: 'Para çıkışı', count: 'Kasa sayımı' };
+  const MOVE_LABEL = { open: 'Açılış bakiyesi', in: 'Nakit giriş', out: 'Para çıkışı', count: 'Kasa sayımı', reset: 'Kasa sıfırlama' };
   async function renderReport() {
     const r = repCache = await dayData();
     const ymSel = $('#repDate').value.slice(0, 7);
@@ -1611,9 +1616,12 @@
     $('#repTop').innerHTML = r.top.slice(0, 30).map(t => `<tr><td>${esc(t.name)}</td><td class="num">${qtyFmt(t.qty)}</td><td class="num">${money(t.total)}</td></tr>`).join('');
     // Kasa paneli
     const line = (l, v, cls = '') => `<div class="kl ${cls}"><span>${l}</span><b>${v}</b></div>`;
-    $('#kasaSum').innerHTML = line('Açılış', money(k.opening)) + line('Nakit satış (net)', money(r.cash))
+    const hm = iso => new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+    $('#kasaSum').innerHTML = (k.reset ? `<div class="hint">Kasa ${hm(k.reset.created_at)}'de sıfırlandı (${money(k.reset.amount)} alındı). Aşağıdaki tutarlar sıfırlamadan sonrasıdır.</div>` : '')
+      + (k.opening ? line('Açılış', money(k.opening)) : '') + line('Nakit satış (net)', money(k.cashK))
       + (k.collectCash ? line('Veresiye tahsilatı', money(k.collectCash)) : '')
-      + line('Para girişi', money(k.ins.reduce((a, x) => a + x.amount, 0))) + line('Para çıkışı', (k.outs.length ? '−' : '') + money(k.outs.reduce((a, x) => a + x.amount, 0)))
+      + line('Nakit giriş', money(k.ins.reduce((a, x) => a + x.amount, 0)))
+      + (k.outs.length ? line('Para çıkışı', '−' + money(k.outs.reduce((a, x) => a + x.amount, 0))) : '')
       + line('Kasada olması gereken', money(k.expected), 'strong')
       + (k.count ? line(`Sayılan (${new Date(k.count.created_at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })})`, money(k.count.amount))
         + line('Fark', (k.count.amount - k.expected >= 0 ? '+' : '') + money(k.count.amount - k.expected), Math.abs(k.count.amount - k.expected) < 0.01 ? 'good' : 'bad')
@@ -1621,7 +1629,7 @@
     const mv = [...k.moves, ...k.collects.map(e => ({ ...e, type: 'collect' }))].sort((a, b) => b.created_at.localeCompare(a.created_at));
     $('#kasaMoves').innerHTML = mv.map(x => `<div class="mv"><span class="t">${new Date(x.created_at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</span>
       <span class="n">${x.type === 'collect' ? `Tahsilat · ${esc(x.customer_name || '')} (${x.method === 'card' ? 'kart' : 'nakit'})` : esc(MOVE_LABEL[x.type] || x.type)}${x.note ? ' · ' + esc(x.note) : ''}${x.cashier && x.cashier.name ? ` <small>${esc(x.cashier.name)}</small>` : ''}</span>
-      <b>${x.type === 'out' ? '−' : ''}${money(Math.abs(x.amount))}</b>${role === 'admin' && x.type !== 'collect' ? `<button class="x" data-del="${x.id}" title="Sil">✕</button>` : ''}</div>`).join('');
+      <b>${x.type === 'out' || x.type === 'reset' ? '−' : ''}${money(Math.abs(x.amount))}</b>${role === 'admin' && x.type !== 'collect' ? `<button class="x" data-del="${x.id}" title="Sil">✕</button>` : ''}</div>`).join('');
     $('#kasaMoves').querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
       if (role !== 'admin') return;
       if (!(await confirmBox('Kasa hareketini sil', 'Bu kasa hareketi kalıcı olarak silinsin mi?', 'Sil', true))) return;
@@ -2049,13 +2057,14 @@
     const today = localDate(new Date());
     if ($('#repDate').value !== today) { $('#repDate').value = today; await renderReport(); }
     const exp = (await dayData()).kasa.expected;
+    if (type === 'reset') return resetKasa(exp);
     const notes = type === 'out' ? ['Masraf', 'Bankaya yatırılan', 'Tedarikçi ödemesi', 'Personel'] : type === 'in' ? ['Bozuk para', 'Kasaya eklenen'] : [];
     openModal(`<h2>${MOVE_LABEL[type]}</h2>
       ${type === 'count' ? `<div class="kasa-sum"><div class="kl strong"><span>Kasada olması gereken</span><b>${money(exp)}</b></div></div>` : ''}
       ${type === 'open' ? '<div class="hint">Gün başında çekmecede bulunan para (bozuk para dahil).</div>' : ''}
       <label>${type === 'count' ? 'Sayılan nakit' : 'Tutar'}<input id="cmA" inputmode="decimal" autofocus></label>
       ${type === 'count' ? '<div class="disc-prev">Fark <b id="cmD">—</b></div>' : ''}
-      ${type === 'in' || type === 'out' ? `<label>Açıklama<input id="cmN" placeholder="ör. ${type === 'out' ? 'kargo ödemesi' : 'bozuk para'}"></label>
+      ${type === 'in' || type === 'out' ? `<label>Açıklama${type === 'in' ? ' (isteğe bağlı)' : ''}<input id="cmN" placeholder="ör. ${type === 'out' ? 'kargo ödemesi' : 'bozuk para'}"></label>
         <div class="quick">${notes.map(n => `<button type="button" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
       <div class="btns"><button class="ghost" id="cmC">Vazgeç</button><button class="primary" id="cmO">Kaydet</button></div>`, m => {
       const a = m.querySelector('#cmA');
@@ -2066,7 +2075,7 @@
         const v = r2(parseNum(a.value));
         if (!(v >= 0) || (type !== 'count' && type !== 'open' && !(v > 0))) return toast('Geçerli bir tutar girin', 'err');
         const nEl = m.querySelector('#cmN'), note = nEl ? nEl.value.trim() : '';
-        if ((type === 'in' || type === 'out') && !note) return toast('Açıklama yazın', 'err');
+        if (type === 'out' && !note) return toast('Açıklama yazın', 'err');
         const ts = nowIso();
         const row = { id: uuid(), created_at: ts, updated_at: ts, type, amount: v, note, cashier: actor(), device: deviceId };
         if (type === 'count') { row.expected = exp; row.diff = r2(v - exp); }
@@ -2078,10 +2087,27 @@
       m.querySelector('#cmO').onclick = ok;
     });
   }
-  $('#kOpen').onclick = () => cashMoveForm('open');
+  function resetKasa(exp) {
+    openModal(`<h2>Kasa sıfırlama</h2>
+      <div class="kasa-sum"><div class="kl strong"><span>Kasada olması gereken</span><b>${money(exp)}</b></div></div>
+      <div class="hint">Kasadaki para alınmış sayılır ve kasa 0'dan başlar. Satış raporları etkilenmez.</div>
+      <label>Açıklama (isteğe bağlı)<input id="krN" placeholder="ör. patrona teslim, bankaya yatırıldı"></label>
+      <div class="btns"><button class="ghost" id="krC">Vazgeç</button><button class="primary danger" id="krO">Kasayı sıfırla</button></div>`, m => {
+      m.querySelector('#krC').onclick = closeModal;
+      const ok = async () => {
+        const ts = nowIso();
+        const row = { id: uuid(), created_at: ts, updated_at: ts, type: 'reset', amount: r2(exp), note: m.querySelector('#krN').value.trim(), cashier: actor(), device: deviceId };
+        await DB.write([{ store: 'cash_moves', value: row }], [{ table: 'cash_moves', row }]);
+        Sync.run(); closeModal(); renderReport();
+        toast(`Kasa sıfırlandı · ${money(exp)} alındı`, 'ok');
+      };
+      m.querySelector('#krN').onkeydown = e => { if (e.key === 'Enter') ok(); };
+      m.querySelector('#krO').onclick = ok;
+    });
+  }
   $('#kIn').onclick = () => cashMoveForm('in');
-  $('#kOut').onclick = () => cashMoveForm('out');
   $('#kCount').onclick = () => cashMoveForm('count');
+  $('#kReset').onclick = () => cashMoveForm('reset');
 
   // ---------- SEPETİ BEKLETME ----------
   const getHeld = async () => (await DB.getMeta('held', [])) || [];

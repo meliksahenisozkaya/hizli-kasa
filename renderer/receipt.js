@@ -140,15 +140,17 @@ const Receipt = (() => {
       <hr><div class="row big"><span>TOPLAM</span><span>${tl(r.total)} ₺</span></div><hr>
       ${r.cancelled ? `<div class="row small"><span>İptal edilen (${r.cancelled})</span><span>${tl(r.cancelledTotal)}</span></div><hr>` : ''}
       <div class="b">KASA</div>
-      <div class="row"><span>Açılış</span><span>${tl(k.opening || 0)}</span></div>
-      <div class="row"><span>Nakit satış (net)</span><span>${tl(r.cash)}</span></div>
+      ${k.reset ? `<div class="row small"><span>Sıfırlandı (${tm(k.reset.created_at)})</span><span>-${tl(k.reset.amount)}</span></div>` : ''}
+      ${k.opening ? `<div class="row"><span>Açılış</span><span>${tl(k.opening)}</span></div>` : ''}
+      <div class="row"><span>Nakit satış (net)${k.reset ? ' *' : ''}</span><span>${tl(k.cashK != null ? k.cashK : r.cash)}</span></div>
       ${k.collectCash ? `<div class="row"><span>Veresiye tahsilatı</span><span>${tl(k.collectCash)}</span></div>` : ''}
-      ${(k.ins || []).map(m => `<div class="row small"><span>+ ${esc(m.note || 'Para girişi')}</span><span>${tl(m.amount)}</span></div>`).join('')}
+      ${(k.ins || []).map(m => `<div class="row small"><span>+ ${esc(m.note || 'Nakit giriş')}</span><span>${tl(m.amount)}</span></div>`).join('')}
       ${(k.outs || []).map(m => `<div class="row small"><span>- ${esc(m.note || 'Para çıkışı')}</span><span>-${tl(m.amount)}</span></div>`).join('')}
       <div class="row b"><span>Kasada olması gereken</span><span>${tl(k.expected || 0)}</span></div>
       ${k.count ? `<div class="row"><span>Sayılan (${tm(k.count.created_at)})</span><span>${tl(k.count.amount)}</span></div>
         <div class="row b"><span>Fark</span><span>${(k.count.amount - k.expected) >= 0 ? '+' : ''}${tl(k.count.amount - k.expected)}</span></div>` : '<div class="small">Kasa sayımı yapılmadı</div>'}
       ${k.collectCard ? `<div class="row small"><span>Kartla tahsilat</span><span>${tl(k.collectCard)}</span></div>` : ''}
+      ${k.reset ? '<div class="small">* Son sıfırlamadan sonra</div>' : ''}
       <hr>
       ${(r.byCashier || []).length > 1 ? `<div class="b">KASİYERLER</div>${r.byCashier.map(c => `<div class="row small"><span>${esc(c.name)} (${c.n})</span><span>${tl(c.total)}</span></div>`).join('')}<hr>` : ''}
       <br>&nbsp;`);
