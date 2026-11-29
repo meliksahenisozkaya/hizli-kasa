@@ -16,7 +16,7 @@ const zx = pick(['@zxing/library/umd/index.min.js', '@zxing/library/umd/index.js
 if (zx) { fs.copyFileSync(zx, path.join(out, 'vendor/zxing.min.js')); vendors.push('vendor/zxing.min.js'); }
 else console.warn('UYARI: @zxing/library bulunamadı — kamera yalnızca BarcodeDetector destekli tarayıcılarda çalışır');
 
-for (const f of ['web-shim.js', 'web-config.js', 'manifest.webmanifest', 'icon.svg']) {
+for (const f of ['web-shim.js', 'web-config.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png']) {
   const src = path.join(root, 'web', f);
   if (fs.existsSync(src)) fs.copyFileSync(src, path.join(out, f));
 }
@@ -24,7 +24,7 @@ for (const f of ['web-shim.js', 'web-config.js', 'manifest.webmanifest', 'icon.s
 let html = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
 const tags = ['web-config.js', 'web-shim.js', ...vendors].map(s => `  <script src="${s}"></script>`).join('\n');
 html = html.replace('  <script src="db.js"></script>', tags + '\n  <script src="db.js"></script>');
-html = html.replace('<title>Hızlı Kasa</title>', '<title>Hızlı Kasa</title>\n  <link rel="manifest" href="manifest.webmanifest">\n  <link rel="icon" href="icon.svg">\n  <link rel="apple-touch-icon" href="icon.svg">\n  <meta name="apple-mobile-web-app-capable" content="yes">');
+html = html.replace('<title>Hızlı Kasa</title>', '<title>Hızlı Kasa</title>\n  <link rel="manifest" href="manifest.webmanifest">\n  <link rel="icon" type="image/png" href="icon-192.png">\n  <link rel="apple-touch-icon" href="apple-touch-icon.png">\n  <meta name="apple-mobile-web-app-capable" content="yes">');
 // Tarayıcıda kamera görüntüsü için media-src gerekir
 html = html.replace("img-src 'self' data:;", "img-src 'self' data: blob:; media-src 'self' blob: mediastream:;");
 fs.writeFileSync(path.join(out, 'index.html'), html);
