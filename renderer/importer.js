@@ -116,17 +116,18 @@ const Importer = (() => {
   }
 
   // Ürün adından kategori tahmini (Halis Fındık ürün yapısına göre). Yönetici panelinden değiştirilebilir.
-  const CATEGORIES = ['Kabuklu & Çıtlama', 'Natürel İç', 'Kavrulmuş İç', 'Kıyılmış & Un', 'Krokan & Çikolata', 'Fındık Ezmesi', 'Diğer'];
+  const CATEGORIES = ['Kabuklu & Çıtlama', 'Natürel İç', 'Kavrulmuş İç', 'İşlenmiş Ürünler', 'Fındık Ezmesi', 'Diğer'];
   function guessCategory(name) {
     const n = norm(name);
     if (/bedel|ucret|aidat|vergi|belge|beyanname|fonu|teminat|tescil|navlun|gumrukle|kira|motorin|lpg|tahsilat|fark|sortex|islemi|tasdik|yansitma|tevkifat|klise|mailorder|ilan |sistem kullanim|kapsul|makina|arac|kargo|nakliye|pudra seker|toz seker|tuz$|karincabas|kavanoz|havlu/.test(n)) return 'Diğer';
     if (/etiket|kolisi|koli\b|kutusu|kutu\b|poset|torba|kapak|naylon|canta|bandi|bobin|cuval|palet|kova|callebaut|kuvertur|malzeme/.test(n)) return 'Diğer';
     if (/yaglik|ozurlu|zari\b|kabuk$/.test(n)) return 'Diğer';
     if (/ezme|pure|krema/.test(n)) return 'Fındık Ezmesi';
-    if (/krokan|cikolata|finci|kurabiye/.test(n)) return 'Krokan & Çikolata';
-    if (/kiyilmis|unu\b|un findik|dilinmis|kirik/.test(n)) return 'Kıyılmış & Un';
+    if (/krokan|cikolata|finci|kurabiye/.test(n)) return 'İşlenmiş Ürünler';
+    if (/kiyilmis|unu\b|un findik|dilinmis|kirik/.test(n)) return 'İşlenmiş Ürünler';
     if (/kabuklu|citla|tombul|tombu\b/.test(n)) return 'Kabuklu & Çıtlama';
     if (/naturel/.test(n)) return 'Natürel İç';
+    if (/tuzlu|zarli/.test(n)) return 'İşlenmiş Ürünler';
     if (/ic findik|kav\.?|kavrulmus|pikola|beyazla|zarli|tuzlu|cikinti|findik \d/.test(n)) return 'Kavrulmuş İç';
     return 'Diğer';
   }
@@ -134,9 +135,8 @@ const Importer = (() => {
   // Satış ekranında ana gruptan sonra gösterilen alt gruplar (sıra = ekrandaki sıra)
   const SUBGROUPS = {
     'Fındık Ezmesi': [['Şekerli Ezme', null], ['Şekersiz Ezme', /sekersiz/], ['Fındık Püresi', /pure/], ['Kremalar', /krema/]],
-    'Krokan & Çikolata': [['Krokan', null], ['Çikolatalı Krokan', /krokan.*cikolata|cikolata.*krokan/], ['Çikolata', /cikolata|finci|special/]],
-    'Kıyılmış & Un': [['Kıyılmış', null], ['Fındık Unu', /\bun\b|unu\b/]],
-    'Kavrulmuş İç': [['Çifte Kavrulmuş', null], ['Pikola', /pikola/], ['Beyazlatma', /beyaz/], ['Tuzlu', /tuzlu|zarli/]],
+    'Kavrulmuş İç': [['Çifte Kavrulmuş', null], ['Pikola', /pikola/], ['Beyazlatma', /beyaz/]],
+    'İşlenmiş Ürünler': [['Kıyılmış', null], ['Fındık Unu', /\bun\b|unu\b/], ['Çikolatalı Krokan', /krokan.*cikolata|cikolata.*krokan/], ['Krokan', /krokan/], ['Çikolata', /cikolata|finci|special|kurabiye/], ['Tuzlu', /tuzlu|zarli/]],
     'Kabuklu & Çıtlama': [['Kabuklu', null], ['Çıtlama', /citlama/]]
   };
   function guessSubgroup(name, cat) {
@@ -146,8 +146,17 @@ const Importer = (() => {
     for (const [g, re] of rules) if (re && re.test(n)) return g;
     return rules.find(r => !r[1])[0];
   }
+  // Eski grup adlarını yeni yapıya çevirir (kayıtlı ürünler/satışlar için)
+  const OLD_CATS = { 'Kıyılmış & Un': 'İşlenmiş Ürünler', 'Krokan & Çikolata': 'İşlenmiş Ürünler' };
+  function fixCategory(cat, name) {
+    if (!cat) return cat;
+    if (OLD_CATS[cat]) return OLD_CATS[cat];
+    if (cat === 'Kavrulmuş İç' && name && /tuzlu|zarli/.test(norm(name))) return 'İşlenmiş Ürünler';
+    return cat;
+  }
+  const hasSubgroups = cat => !!SUBGROUPS[cat];
   const subgroupOrder = cat => (SUBGROUPS[cat] || []).map(r => r[0]);
 
-  return { parse, csvRows, fixTr, norm, guessCategory, guessSubgroup, subgroupOrder, CATEGORIES };
+  return { parse, csvRows, fixTr, norm, guessCategory, guessSubgroup, subgroupOrder, fixCategory, hasSubgroups, CATEGORIES };
 })();
 if (typeof module !== 'undefined') module.exports = Importer;

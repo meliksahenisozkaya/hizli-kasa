@@ -75,8 +75,8 @@
       rows.forEach(indexProduct);
     }
   }
-  const catOf = p => p.category || Importer.guessCategory(p.name);
-  const subOf = p => p.subgroup || Importer.guessSubgroup(p.name, catOf(p)) || '';
+  const catOf = p => Importer.fixCategory(p.category, p.name) || Importer.guessCategory(p.name);
+  const subOf = p => { const c = catOf(p); if (!Importer.hasSubgroups(c)) return p.subgroup || ''; const g = Importer.guessSubgroup(p.name, c); return (p.subgroup && Importer.subgroupOrder(c).includes(p.subgroup)) ? p.subgroup : (g || p.subgroup || ''); };
   function subsOf(cat) {
     const set = new Set([...products.values()].filter(p => p.active && catOf(p) === cat).map(subOf));
     const order = Importer.subgroupOrder(cat);
@@ -936,7 +936,7 @@
       <label>Ürün adı<input id="fName" value="${esc(v.name)}" ${opts.barcode || !isNew ? 'autofocus' : ''}></label>
       <div class="two">
         <label>Stok kodu (isteğe bağlı)<input id="fCode" value="${esc(v.code || '')}"></label>
-        <label>Kategori (satış ekranı)<input id="fCat" list="catList" value="${esc(v.category || (v.name ? Importer.guessCategory(v.name) : ''))}" placeholder="ör. Fındık Ezmesi"></label>
+        <label>Kategori (satış ekranı)<input id="fCat" list="catList" value="${esc(Importer.fixCategory(v.category, v.name) || (v.name ? Importer.guessCategory(v.name) : ''))}" placeholder="ör. Fındık Ezmesi"></label>
       </div>
       <label>Alt grup (boş bırakılırsa addan otomatik)<input id="fSub" list="subList" value="${esc(v.subgroup || '')}" placeholder="${esc(v.name ? Importer.guessSubgroup(v.name, v.category || Importer.guessCategory(v.name)) || 'ör. Şekersiz Ezme' : 'ör. Şekersiz Ezme')}">
         <datalist id="subList">${[...new Set([...products.values()].map(subOf).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr')).map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>
@@ -2205,7 +2205,7 @@
         x.qty = r3(x.qty + i.qty); x.rev += r;
         if (i.cost != null) { x.cost += c; revKnown += r; cost += c; } else { x.known = false; if (s.kind !== 'refund') missing.add(i.name); }
         prod.set(k, x);
-        const cat = i.category || (p ? catOf(p) : 'Diğer');
+        const cat = Importer.fixCategory(i.category, i.name) || (p ? catOf(p) : 'Diğer');
         const cx = cats.get(cat) || { rev: 0, cost: 0, revKnown: 0 };
         cx.rev += r; if (i.cost != null) { cx.cost += c; cx.revKnown += r; }
         cats.set(cat, cx);
