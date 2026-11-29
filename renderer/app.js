@@ -20,6 +20,17 @@
   // ---------- Durum ----------
   const IS_WEB = !!(window.kasa && window.kasa.isWeb);
   if (IS_WEB) { Sync.isWeb = true; document.body.classList.add('web'); }
+  // Mac tarzı pencere çubuğu (masaüstü)
+  if (window.kasa && window.kasa.win) {
+    const W = window.kasa.win, bar = document.getElementById('wbar');
+    bar.classList.remove('hidden'); document.documentElement.classList.add('has-wbar');
+    document.getElementById('wClose').onclick = () => W.close();
+    document.getElementById('wMin').onclick = () => W.minimize();
+    document.getElementById('wMax').onclick = () => W.toggleMax();
+    bar.addEventListener('dblclick', e => { if (!e.target.closest('.lights')) W.toggleMax(); });
+    W.onState(st => { bar.classList.toggle('blur', !st.focus); document.documentElement.classList.toggle('full', !!st.full); });
+    if (window.kasa.version) window.kasa.version().then(v => { document.getElementById('wVer').textContent = 'v' + v; }).catch(() => {});
+  }
   const products = new Map();   // id -> ürün
   const byBarcode = new Map();  // barkod -> id
   let cart = [];
