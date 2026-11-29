@@ -206,10 +206,12 @@ const Sync = (() => {
   async function apply(table, rows, sum) {
     if (!rows.length) return;
     const archived = table === 'sales' ? new Set((await DB.all('archives')).map(a => a.month)) : null;
+    const resetAt = await DB.getMeta('reset_at', '');   // sıfırlamadan önceki eski kayıtlar geri gelmez
     const ops = [];
     let maxNo = 0;
     for (const r of rows) {
       const row = NORM[table](r); delete row._ts;
+      if (resetAt && table !== 'products' && row.created_at && row.created_at < resetAt) continue;
       if (table === 'sales') {
         if (archived.has(localMonth(row.created_at))) continue;
         maxNo = Math.max(maxNo, row.sale_no);

@@ -2349,6 +2349,62 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   };
 
+
+  // ---------- HAREKETLERİ SIFIRLA ----------
+  const WIPE_SYNCED = ['sales', 'orders', 'cash_moves', 'cari', 'customers'];
+  const WIPE_LOCAL = ['stock_moves', 'archives'];
+  async function wipeLocal() {
+    const ops = [];
+    for (const t of [...WIPE_SYNCED, ...WIPE_LOCAL]) (await DB.all(t).catch(() => [])).forEach(r => ops.push({ store: t, del: t === 'archives' ? r.month : r.id }));
+    for (let i = 0; i < ops.length; i += 500) await DB.write(ops.slice(i, i + 500));
+    await DB.write([{ store: 'meta', value: { key: 'sale_no', value: 0 } }, { store: 'meta', value: { key: 'order_no', value: 0 } }, { store: 'meta', value: { key: 'held', value: [] } }]);
+    saleNo = 0; lastSale = null;
+  }
+  function afterWipe() {
+    renderLastSale(); renderHeld(); updateApprBadge(); renderOrderStrip();
+    if (currentTab === 'report') renderReport();
+    if (currentTab === 'credits') renderCredits();
+    if (currentTab === 'analytics') renderAnalytics();
+    if (currentTab === 'approvals') renderApprovals();
+  }
+  $('#btnWipe').onclick = async () => {
+    if (role !== 'admin') return;
+    const cnt = {};
+    for (const t of [...WIPE_SYNCED, ...WIPE_LOCAL]) cnt[t] = (await DB.all(t).catch(() => [])).length;
+    // 1. onay
+    if (!(await confirmBox('Tüm hareketler silinsin mi?',
+      `${cnt.sales} satış/iade, ${cnt.cari} veresiye tahsilatı, ${cnt.cash_moves} kasa hareketi, ${cnt.orders} onay siparişi${cnt.archives ? ', ' + cnt.archives + ' aylık arşiv' : ''} silinecek. Ürünler ve ayarlar kalır. Bu işlem geri alınamaz.`,
+      'Devam et', true))) return;
+    // 2. onay: yazı + yönetici şifresi
+    openModal(`<h2>Son onay</h2>
+      <div class="hint">Onaylamak için aşağıya büyük harflerle <b>SIFIRLA</b> yazın ve yönetici şifrenizi girin.</div>
+      <label>Onay yazısı<input id="wpT" autocomplete="off" placeholder="SIFIRLA"></label>
+      <label>Yönetici şifresi<input id="wpP" type="password" autocomplete="off"></label>
+      <div class="btns"><button class="ghost" id="wpC">Vazgeç</button><button class="danger" id="wpO" disabled>Kalıcı olarak sıfırla</button></div>`, m => {
+      const t = m.querySelector('#wpT'), pw = m.querySelector('#wpP'), ok = m.querySelector('#wpO');
+      setTimeout(() => t.focus(), 30);
+      const chk = () => { ok.disabled = !(t.value.trim().toLocaleUpperCase('tr-TR').replace(/İ/g, 'I') === 'SIFIRLA' && pw.value); };
+      t.oninput = chk; pw.oninput = chk;
+      m.querySelector('#wpC').onclick = closeModal;
+      ok.onclick = async () => {
+        const a = await getAuth();
+        if (await hashPass(a.salt, pw.value) !== a.adminHash) { beep(false); return toast('Yönetici şifresi hatalı', 'err'); }
+        ok.disabled = true; ok.textContent = 'Siliniyor…';
+        try {
+          const ts = nowIso();
+          // Buluttaki kayıtlar silinir, diğer cihazlara silme bildirimi gider
+          const sync = [];
+          for (const tb of WIPE_SYNCED) (await DB.all(tb).catch(() => [])).forEach(r => sync.push({ table: tb, row: { id: r.id }, op: 'delete' }));
+          for (let i = 0; i < sync.length; i += 400) await DB.write([], sync.slice(i, i + 400), { noJournal: true });
+          await wipeLocal();
+          await DB.write([{ store: 'meta', value: { key: 'reset_at', value: ts } }], [{ table: 'config', row: { id: 'reset', at: ts, by: deviceId, updated_at: ts } }]);
+          closeModal(); afterWipe(); Sync.run();
+          toast('Tüm hareketler sıfırlandı', 'ok');
+        } catch (e) { toast('Sıfırlanamadı: ' + e.message, 'err'); ok.disabled = false; ok.textContent = 'Kalıcı olarak sıfırla'; }
+      };
+    });
+  };
+
   // ---------- Diğer cihazlardan gelen değişiklikler ----------
   Sync.onPulled(async sum => {
     for (const c of sum.config || []) {
@@ -2367,6 +2423,10 @@
       }
     }
     for (const c of sum.config || []) {
+      if (c.id === 'reset' && c.at) {
+        const mine = await DB.getMeta('reset_at', '');
+        if (!mine || c.at > mine) { await wipeLocal(); await DB.setMeta('reset_at', c.at); afterWipe(); toast('Hareketler yönetici tarafından sıfırlandı', 'warn'); }
+      }
       if (c.id === 'users' && Array.isArray(c.list)) {
         const cur = await DB.getMeta('users', null);
         if (!cur || !cur.updated_at || Date.parse(c.updated_at) > Date.parse(cur.updated_at)) {

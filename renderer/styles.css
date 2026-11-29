@@ -734,3 +734,9 @@ html.full .wbar { display: none; }
 .wbar .wtitle img { width: 18px; height: 18px; }
 .wbar .wtitle small { color: var(--dim); font-weight: 500; font-size: 11px; }
 .wbar.blur .wtitle { color: var(--muted); }
+
+/* Hareketleri sıfırla */
+.panel.danger-zone { border-color: #5c2228; }
+.panel.danger-zone h3 { color: #ff8a8a; }
+.danger-zone .hint b { color: var(--text); }
+button.danger:disabled { opacity: .45; cursor: not-allowed; }
