@@ -14,5 +14,11 @@ contextBridge.exposeInMainWorld('kasa', {
   journalRead: () => ipcRenderer.invoke('journal:read'),
   journalTrim: keepFrom => ipcRenderer.invoke('journal:trim', keepFrom),
   stateSave: obj => ipcRenderer.invoke('state:save', obj),
-  stateRead: () => ipcRenderer.invoke('state:read')
+  stateRead: () => ipcRenderer.invoke('state:read'),
+  win: {
+    minimize: () => ipcRenderer.send('win:min'),
+    toggleMax: () => ipcRenderer.send('win:max'),
+    close: () => ipcRenderer.send('win:close'),
+    onState: cb => ipcRenderer.on('win:state', (_e, d) => cb(d))
+  }
 });

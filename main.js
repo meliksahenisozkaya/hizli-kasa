@@ -19,7 +19,9 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 640,
     title: 'Hızlı Kasa',
-    backgroundColor: '#0f172a',
+    icon: path.join(__dirname, 'renderer', 'icon.png'),
+    backgroundColor: '#0c0c0e',
+    frame: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -30,6 +32,9 @@ function createWindow() {
   Menu.setApplicationMenu(null);
   win.maximize();
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  const sendState = () => { if (win && !win.isDestroyed()) win.webContents.send('win:state', { max: win.isMaximized(), full: win.isFullScreen(), focus: win.isFocused() }); };
+  ['maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen', 'focus', 'blur'].forEach(ev => win.on(ev, sendState));
+  win.webContents.on('did-finish-load', sendState);
 
   // F11 tam ekran, Ctrl+Shift+I geliştirici araçları
   win.webContents.on('before-input-event', (e, input) => {
@@ -111,6 +116,9 @@ ipcMain.handle('archive:save', async (_e, name, base64) => {
 });
 
 ipcMain.handle('app:version', () => app.getVersion());
+ipcMain.on('win:min', () => win && win.minimize());
+ipcMain.on('win:max', () => { if (!win) return; if (win.isFullScreen()) win.setFullScreen(false); else if (win.isMaximized()) win.unmaximize(); else win.maximize(); });
+ipcMain.on('win:close', () => win && win.close());
 
 // ---- Diske anında yazılan yedek kayıt defteri ----
 // Bulut gönderimi bekleyen her kayıt önce buraya (fsync ile) yazılır. Elektrik kesintisi veya

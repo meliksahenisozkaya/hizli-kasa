@@ -1,7 +1,7 @@
 {
   "name": "hizli-kasa",
   "productName": "Hizli Kasa",
-  "version": "1.20.5",
+  "version": "1.20.6",
   "description": "Barkodlu hızlı satış kasası - çevrimdışı çalışır, buluta senkronize olur",
   "main": "main.js",
   "author": "Sirket",
@@ -35,7 +35,8 @@
             "x64"
           ]
         }
-      ]
+      ],
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": false,
@@ -43,7 +44,9 @@
       "createDesktopShortcut": true,
       "shortcutName": "Hızlı Kasa",
       "deleteAppDataOnUninstall": false,
-      "artifactName": "HizliKasa-Setup-${version}.${ext}"
+      "artifactName": "HizliKasa-Setup-${version}.${ext}",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico"
     },
     "publish": [
       {
