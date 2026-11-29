@@ -711,3 +711,5 @@ body.mode-admin .topbar .clock { display: none; }
   #tab-credits th:nth-child(3), #tab-credits td:nth-child(3), #tab-credits th:nth-child(4), #tab-credits td:nth-child(4),
   #tab-credits th:nth-child(5), #tab-credits td:nth-child(5), #tab-credits th:nth-child(6), #tab-credits td:nth-child(6) { display: none; }
 }
+
+.modal #dQuick { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }

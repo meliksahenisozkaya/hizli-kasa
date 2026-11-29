@@ -1800,7 +1800,7 @@
         type = t;
         m.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t));
         m.querySelector('#dLbl').textContent = t === 'pct' ? 'İndirim yüzdesi' : 'İndirim tutarı (₺)';
-        m.querySelector('#dQuick').innerHTML = (t === 'pct' ? [5, 10, 15, 20] : [5, 10, 20, 50]).map(x => `<button type="button" data-q="${x}">${t === 'pct' ? '%' + x : x + ' ₺'}</button>`).join('');
+        m.querySelector('#dQuick').innerHTML = (t === 'pct' ? [3, 5, 10] : [5, 10, 20, 50]).map(x => `<button type="button" data-q="${x}">${t === 'pct' ? '%' + x : x + ' ₺'}</button>`).join('');
         m.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { inp.value = b.dataset.q; calc(); m.querySelector('#dO').focus(); });
         calc();
       };
