@@ -24,10 +24,12 @@
   if (window.kasa && window.kasa.win) {
     const W = window.kasa.win, bar = document.getElementById('wbar');
     bar.classList.remove('hidden'); document.documentElement.classList.add('has-wbar');
+    const MAC = window.kasa.platform === 'darwin';
+    if (MAC) document.documentElement.classList.add('mac');   // Mac'in kendi düğmeleri kullanılır
     document.getElementById('wClose').onclick = () => W.close();
     document.getElementById('wMin').onclick = () => W.minimize();
     document.getElementById('wMax').onclick = () => W.toggleMax();
-    bar.addEventListener('dblclick', e => { if (!e.target.closest('.lights')) W.toggleMax(); });
+    if (!MAC) bar.addEventListener('dblclick', e => { if (!e.target.closest('.lights')) W.toggleMax(); });
     W.onState(st => { bar.classList.toggle('blur', !st.focus); document.documentElement.classList.toggle('full', !!st.full); });
     if (window.kasa.version) window.kasa.version().then(v => { document.getElementById('wVer').textContent = 'v' + v; }).catch(() => {});
   }
@@ -2558,6 +2560,13 @@
     const btn = $('#updateBtn');
     window.kasa.onUpdate(u => {
       btn.classList.remove('hidden');
+      if (u.state === 'manual') {
+        btn.className = 'update'; btn.disabled = false;
+        btn.textContent = `Yeni sürüm ${u.version} — indir`;
+        btn.title = 'İndirme sayfası açılır. Yeni sürümü indirip Uygulamalar klasörüne sürükleyin.';
+        btn.onclick = () => window.kasa.openUpdatePage && window.kasa.openUpdatePage();
+        return;
+      }
       if (u.state === 'downloading') {
         btn.className = 'update busy'; btn.disabled = true;
         btn.textContent = `Yeni sürüm ${u.version} indiriliyor...`;

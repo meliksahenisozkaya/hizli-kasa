@@ -740,3 +740,6 @@ html.full .wbar { display: none; }
 .panel.danger-zone h3 { color: #ff8a8a; }
 .danger-zone .hint b { color: var(--text); }
 button.danger:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Mac: sistemin kendi pencere düğmeleri */
+html.mac .wbar .lights { visibility: hidden; width: 78px; }
