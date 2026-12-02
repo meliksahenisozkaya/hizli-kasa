@@ -19,17 +19,17 @@
     <div class="wtitle"><img src="icon.png" alt=""><span>Hızlı Kasa</span><small id="wVer"></small></div>
   </div>
   <header class="topbar hidden" id="topbar">
-    <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="#fff" d="M13.2 2 5 13.4h5.6L9.8 22 19 9.9h-5.7L13.2 2z"/></svg></span><span id="brand">Hızlı Kasa</span></div>
+    <div class="brand"><img class="side-logo" src="logo.jpg" alt="Özkaya"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="#fff" d="M13.2 2 5 13.4h5.6L9.8 22 19 9.9h-5.7L13.2 2z"/></svg></span><span id="brand">Hızlı Kasa</span></div>
     <nav class="tabs" id="navTabs">
       <span class="panel-badge" id="panelBadge">Yönetici</span>
-      <button data-tab="sale" data-mode="sale">Satış <kbd>F1</kbd></button>
-      <button data-tab="approvals" data-mode="admin">Onaylar <span class="nbadge hidden" id="apprBadge">0</span> <kbd>F6</kbd></button>
-      <button data-tab="products" data-mode="admin">Ürünler <kbd>F2</kbd></button>
-      <button data-tab="report" data-mode="both">Gün Sonu <kbd>F3</kbd></button>
-      <button data-tab="credits" data-mode="both">Veresiyeler <kbd>F10</kbd></button>
-      <button data-tab="analytics" data-mode="admin">Raporlar</button>
-      <button data-tab="settings" data-mode="admin">Ayarlar <kbd>F4</kbd></button>
-      <button data-tab="security" data-mode="admin">Kullanıcılar <kbd>F5</kbd></button>
+      <button data-tab="sale" data-mode="sale"><svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="19.5" r="1.3"/><circle cx="17.5" cy="19.5" r="1.3"/><path d="M2.5 4h2.8l2.4 11.2a1.8 1.8 0 0 0 1.8 1.4h7.6a1.8 1.8 0 0 0 1.8-1.4L20.5 8H6.1"/></svg><span class="tl">Satış</span> <kbd>F1</kbd></button>
+      <button data-tab="approvals" data-mode="admin"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12.5l4 4L19 7"/></svg><span class="tl">Onaylar</span> <span class="nbadge hidden" id="apprBadge">0</span> <kbd>F6</kbd></button>
+      <button data-tab="products" data-mode="admin"><svg class="ico" viewBox="0 0 24 24"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg><span class="tl">Ürünler</span> <kbd>F2</kbd></button>
+      <button data-tab="report" data-mode="both"><svg class="ico" viewBox="0 0 24 24"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M9 13h6M9 16.5h4"/></svg><span class="tl">Gün Sonu</span> <kbd>F3</kbd></button>
+      <button data-tab="credits" data-mode="both"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7.5h16v10a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><path d="M4 7.5 6 4.5h12l2 3M15 13h2.5"/></svg><span class="tl">Veresiyeler</span> <kbd>F10</kbd></button>
+      <button data-tab="analytics" data-mode="admin"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="tl">Raporlar</span> </button>
+      <button data-tab="settings" data-mode="admin"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="tl">Ayarlar</span> <kbd>F4</kbd></button>
+      <button data-tab="security" data-mode="admin"><svg class="ico" viewBox="0 0 24 24"><circle cx="9.5" cy="8.5" r="3.5"/><path d="M3.5 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M16 5.3a3.3 3.3 0 0 1 0 6.4M18.2 14.8c1.3.8 2 2.4 2.3 4.7"/></svg><span class="tl">Kullanıcılar</span> <kbd>F5</kbd></button>
     </nav>
     <span class="grow"></span>
     <button class="update hidden" id="updateBtn"></button>
@@ -46,7 +46,7 @@
   <main id="tab-home" class="tab hero-screen active">
     <div class="hero-band"></div>
     <div class="hero-inner">
-      <div class="hero-brand"><span class="hero-logo"><svg viewBox="0 0 24 24" width="40" height="40"><path fill="#fff" d="M13.2 2 5 13.4h5.6L9.8 22 19 9.9h-5.7L13.2 2z"/></svg></span>
+      <div class="hero-brand"><span class="hero-logo"><img src="logo.jpg" alt="Özkaya"></span>
         <div><div class="hero-title">Hızlı Kasa</div><div class="hero-sub" id="homeStore">SATIŞ SİSTEMİ</div></div></div>
       <div class="choice-row">
         <button class="choice primary-choice" id="goSale">
@@ -64,7 +64,7 @@
   <main id="tab-cloud" class="tab hero-screen">
     <div class="hero-band"></div>
     <div class="hero-inner">
-      <div class="hero-brand"><span class="hero-logo"><svg viewBox="0 0 24 24" width="40" height="40"><path fill="#fff" d="M13.2 2 5 13.4h5.6L9.8 22 19 9.9h-5.7L13.2 2z"/></svg></span>
+      <div class="hero-brand"><span class="hero-logo"><img src="logo.jpg" alt="Özkaya"></span>
         <div><div class="hero-title">Hızlı Kasa</div><div class="hero-sub">WEB · BULUT GİRİŞİ</div></div></div>
       <form class="login-card" id="cloudForm" autocomplete="on">
         <div class="hint">Kasa bilgisayarında kullandığınız bulut (Firebase) hesabıyla giriş yapın. Veriler kasa ile otomatik eşitlenir.</div>
@@ -81,7 +81,7 @@
   <main id="tab-login" class="tab hero-screen">
     <div class="hero-band"></div>
     <div class="hero-inner">
-      <div class="hero-brand"><span class="hero-logo"><svg viewBox="0 0 24 24" width="40" height="40"><path fill="#fff" d="M13.2 2 5 13.4h5.6L9.8 22 19 9.9h-5.7L13.2 2z"/></svg></span>
+      <div class="hero-brand"><span class="hero-logo"><img src="logo.jpg" alt="Özkaya"></span>
         <div><div class="hero-title">Hızlı Kasa</div><div class="hero-sub">YÖNETİCİ GİRİŞİ</div></div></div>
       <form class="login-card" id="loginForm" autocomplete="off">
         <label>Kullanıcı adı<input id="lgU" autocomplete="off" spellcheck="false"></label>
