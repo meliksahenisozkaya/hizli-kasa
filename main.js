@@ -19,7 +19,7 @@ function createWindow() {
     height: 768,
     minWidth: 1024,
     minHeight: 640,
-    title: 'Hızlı Kasa',
+    title: 'Reyon Satış',
     icon: path.join(__dirname, 'renderer', 'icon.png'),
     backgroundColor: '#0c0c0e',
     ...(IS_MAC ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 12 } } : { frame: false }),
@@ -32,7 +32,7 @@ function createWindow() {
   });
   // Mac'te kopyala/yapıştır (Cmd+C/V) ve Cmd+Q için menü gerekir
   Menu.setApplicationMenu(IS_MAC ? Menu.buildFromTemplate([
-    { label: 'Hızlı Kasa', submenu: [{ role: 'about', label: 'Hızlı Kasa Hakkında' }, { type: 'separator' }, { role: 'hide', label: 'Gizle' }, { role: 'hideOthers', label: 'Diğerlerini gizle' }, { type: 'separator' }, { role: 'quit', label: 'Çıkış' }] },
+    { label: 'Reyon Satış', submenu: [{ role: 'about', label: 'Reyon Satış Hakkında' }, { type: 'separator' }, { role: 'hide', label: 'Gizle' }, { role: 'hideOthers', label: 'Diğerlerini gizle' }, { type: 'separator' }, { role: 'quit', label: 'Çıkış' }] },
     { label: 'Düzen', submenu: [{ role: 'undo', label: 'Geri al' }, { role: 'redo', label: 'Yinele' }, { type: 'separator' }, { role: 'cut', label: 'Kes' }, { role: 'copy', label: 'Kopyala' }, { role: 'paste', label: 'Yapıştır' }, { role: 'selectAll', label: 'Tümünü seç' }] },
     { label: 'Pencere', submenu: [{ role: 'minimize', label: 'Küçült' }, { role: 'zoom', label: 'Büyüt' }, { role: 'togglefullscreen', label: 'Tam ekran' }] }
   ]) : null);

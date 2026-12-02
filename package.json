@@ -1,7 +1,7 @@
 {
   "name": "hizli-kasa",
   "productName": "Hizli Kasa",
-  "version": "1.21.1",
+  "version": "1.22.0",
   "description": "Barkodlu hızlı satış kasası - çevrimdışı çalışır, buluta senkronize olur",
   "main": "main.js",
   "author": "Sirket",
@@ -43,11 +43,12 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "shortcutName": "Hızlı Kasa",
+      "shortcutName": "Reyon Satış",
       "deleteAppDataOnUninstall": false,
       "artifactName": "HizliKasa-Setup-${version}.${ext}",
       "installerIcon": "build/icon.ico",
-      "uninstallerIcon": "build/icon.ico"
+      "uninstallerIcon": "build/icon.ico",
+      "include": "build/installer.nsh"
     },
     "publish": [
       {
@@ -80,7 +81,7 @@
       "artifactName": "HizliKasa-Mac-${version}.${ext}"
     },
     "dmg": {
-      "title": "Hızlı Kasa ${version}",
+      "title": "Reyon Satış ${version}",
       "artifactName": "HizliKasa-Mac-${version}.${ext}"
     }
   },
