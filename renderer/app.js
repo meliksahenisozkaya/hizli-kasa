@@ -64,7 +64,7 @@
     users = ((await DB.getMeta('users', null)) || {}).list || [];
     deviceId = await DB.getMeta('device_id', '');
     if (!deviceId) { deviceId = (IS_WEB ? 'WEB-' : 'KASA-') + uuid().slice(0, 8).toUpperCase(); await DB.setMeta('device_id', deviceId); }
-    $('#brand').textContent = settings.storeName || 'Hızlı Kasa';
+    $('#brand').textContent = settings.storeName || 'Reyon Satış';
     // Kategorisi olmayan ürünlere addan tahmini kategori ata (bir kez)
     const missing = [...products.values()].filter(p => !p.category);
     if (missing.length) {
@@ -1218,7 +1218,7 @@
         const list = [...products.values()].sort((a, b) => catOf(a).localeCompare(catOf(b), 'tr') || a.name.localeCompare(b.name, 'tr'));
         if (!list.length) return toast('Henüz ürün yok', 'warn');
         const rows = [
-          ['GÜNCEL ÜRÜN LİSTESİ · ' + (settings.storeName || 'Hızlı Kasa') + ' · ' + new Date().toLocaleString('tr-TR')],
+          ['GÜNCEL ÜRÜN LİSTESİ · ' + (settings.storeName || 'Reyon Satış') + ' · ' + new Date().toLocaleString('tr-TR')],
           ['Stok Kodu', 'Stok Adı', 'BARKOD', 'KDV %', 'PERAKENDE FİYATI', 'KDV dahil mi?', 'Birimi', 'Kategori', 'Alt Grup', 'Ürün ID', 'ALIŞ FİYATI'],
           ...list.map(p => [p.code || '', p.name, p.barcode || '', Number(p.vat_rate) || 0, Number(p.price) || 0, 'EVET', (p.unit || 'adet').toLocaleUpperCase('tr-TR'), catOf(p), p.subgroup || '', p.id, p.cost != null ? Number(p.cost) : ''])
         ];
@@ -2309,7 +2309,7 @@
       await DB.write([{ store: 'meta', value: { key: 'cfg_store', value: row } }], [{ table: 'config', row }]);
       Sync.run();
     }
-    $('#brand').textContent = settings.storeName || 'Hızlı Kasa';
+    $('#brand').textContent = settings.storeName || 'Reyon Satış';
   }
   $('#btnSaveSettings').onclick = async () => { await saveSettings(); toast('Ayarlar kaydedildi', 'ok'); };
   $('#btnTestPrint').onclick = async () => { await saveSettings(); printHtml(Receipt.test(settings)); };
@@ -2415,7 +2415,7 @@
         if (!prev || Date.parse(c.updated_at) > Date.parse(prev.updated_at)) {
           settings = { ...settings, ...c.value };
           await DB.write([{ store: 'meta', value: { key: 'settings', value: settings } }, { store: 'meta', value: { key: 'cfg_store', value: c } }]);
-          $('#brand').textContent = settings.storeName || 'Hızlı Kasa';
+          $('#brand').textContent = settings.storeName || 'Reyon Satış';
         }
       }
       if (c.id === 'auth' && c.adminHash) {

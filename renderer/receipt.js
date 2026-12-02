@@ -191,7 +191,7 @@ const Receipt = (() => {
       tfoot td { font-weight: bold; border-top: 2px solid #333; } thead { display: table-header-group; } tr { page-break-inside: avoid; }
       .foot { margin-top: 14px; color: #777; font-size: 8.5pt; }
     </style></head><body>
-      <h1>${esc(settings.storeName || 'Hızlı Kasa')} — Aylık Satış Raporu</h1>
+      <h1>${esc(settings.storeName || 'Reyon Satış')} — Aylık Satış Raporu</h1>
       <div class="sub">${esc(d.label)} · Hazırlanma: ${new Date().toLocaleString('tr-TR')}</div>
       <div class="cards">
         <div class="card main">Toplam ciro<b>${tl(d.total)} ₺</b></div><div class="card">Nakit<b>${tl(d.cash)} ₺</b></div>
@@ -203,7 +203,7 @@ const Receipt = (() => {
       </tbody><tfoot><tr><td>Toplam</td><td class="r">${d.count}</td><td class="r">${tl(d.cash)}</td><td class="r">${tl(d.card)}</td><td class="r">${tl(d.credit || 0)}</td><td class="r">${tl(d.total)}</td></tr></tfoot></table>
       <h2>Tüm satışlar</h2>
       <table><thead><tr><th>Tarih</th><th>Saat</th><th>Fiş</th><th>Ödeme</th><th>Ürünler</th><th class="r">Tutar</th></tr></thead><tbody>${rows}</tbody></table>
-      <div class="foot">Bu rapor bilgi amaçlıdır. Hızlı Kasa · ${esc(d.month)}</div>
+      <div class="foot">Bu rapor bilgi amaçlıdır. Reyon Satış · ${esc(d.month)}</div>
     </body></html>`;
   }
 
