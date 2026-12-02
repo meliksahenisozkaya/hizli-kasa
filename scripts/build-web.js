@@ -24,7 +24,7 @@ for (const f of ['web-shim.js', 'web-config.js', 'manifest.webmanifest', 'icon.s
 let html = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
 const tags = ['web-config.js', 'web-shim.js', ...vendors].map(s => `  <script src="${s}"></script>`).join('\n');
 html = html.replace('  <script src="db.js"></script>', tags + '\n  <script src="db.js"></script>');
-html = html.replace('<title>Hızlı Kasa</title>', '<title>Hızlı Kasa</title>\n  <link rel="manifest" href="manifest.webmanifest">\n  <link rel="icon" type="image/png" href="icon-192.png">\n  <link rel="apple-touch-icon" href="apple-touch-icon.png">\n  <meta name="apple-mobile-web-app-capable" content="yes">\n  <meta name="mobile-web-app-capable" content="yes">\n  <meta name="apple-mobile-web-app-title" content="Hızlı Kasa">\n  <meta name="apple-mobile-web-app-status-bar-style" content="black">');
+html = html.replace('<title>Reyon Satış</title>', '<title>Reyon Satış</title>\n  <link rel="manifest" href="manifest.webmanifest">\n  <link rel="icon" type="image/png" href="icon-192.png">\n  <link rel="apple-touch-icon" href="apple-touch-icon.png">\n  <meta name="apple-mobile-web-app-capable" content="yes">\n  <meta name="mobile-web-app-capable" content="yes">\n  <meta name="apple-mobile-web-app-title" content="Reyon Satış">\n  <meta name="apple-mobile-web-app-status-bar-style" content="black">');
 // Tarayıcıda kamera görüntüsü için media-src gerekir
 html = html.replace("img-src 'self' data:;", "img-src 'self' data: blob:; media-src 'self' blob: mediastream:;");
 fs.writeFileSync(path.join(out, 'index.html'), html);
