@@ -1,5 +1,6 @@
 // Hızlı Kasa - Electron ana süreci
 const { app, BrowserWindow, ipcMain, Menu, shell, dialog, net } = require('electron');
+const IS_MAC = process.platform === 'darwin';
 const path = require('path');
 
 let win;
@@ -21,7 +22,7 @@ function createWindow() {
     title: 'Hızlı Kasa',
     icon: path.join(__dirname, 'renderer', 'icon.png'),
     backgroundColor: '#0c0c0e',
-    frame: false,
+    ...(IS_MAC ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 12 } } : { frame: false }),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -29,7 +30,12 @@ function createWindow() {
       sandbox: true
     }
   });
-  Menu.setApplicationMenu(null);
+  // Mac'te kopyala/yapıştır (Cmd+C/V) ve Cmd+Q için menü gerekir
+  Menu.setApplicationMenu(IS_MAC ? Menu.buildFromTemplate([
+    { label: 'Hızlı Kasa', submenu: [{ role: 'about', label: 'Hızlı Kasa Hakkında' }, { type: 'separator' }, { role: 'hide', label: 'Gizle' }, { role: 'hideOthers', label: 'Diğerlerini gizle' }, { type: 'separator' }, { role: 'quit', label: 'Çıkış' }] },
+    { label: 'Düzen', submenu: [{ role: 'undo', label: 'Geri al' }, { role: 'redo', label: 'Yinele' }, { type: 'separator' }, { role: 'cut', label: 'Kes' }, { role: 'copy', label: 'Kopyala' }, { role: 'paste', label: 'Yapıştır' }, { role: 'selectAll', label: 'Tümünü seç' }] },
+    { label: 'Pencere', submenu: [{ role: 'minimize', label: 'Küçült' }, { role: 'zoom', label: 'Büyüt' }, { role: 'togglefullscreen', label: 'Tam ekran' }] }
+  ]) : null);
   win.maximize();
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   const sendState = () => { if (win && !win.isDestroyed()) win.webContents.send('win:state', { max: win.isMaximized(), full: win.isFullScreen(), focus: win.isFocused() }); };
@@ -153,10 +159,17 @@ function setupAutoUpdate() {
   if (!app.isPackaged) return;
   let autoUpdater;
   try { ({ autoUpdater } = require('electron-updater')); } catch (_) { return; }
-  autoUpdater.autoDownload = true;
-  autoUpdater.autoInstallOnAppQuit = true;   // tıklanmasa bile program kapanınca kurulur
   const send = (ch, data) => { if (win && !win.isDestroyed()) win.webContents.send(ch, data); };
-  autoUpdater.on('update-available', i => send('update:status', { state: 'downloading', version: i.version }));
+  if (IS_MAC) {
+    // İmzasız Mac sürümü kendini kuramaz: yeni sürüm bildirilir, indirme sayfası açılır
+    autoUpdater.autoDownload = false;
+    autoUpdater.on('update-available', i => send('update:status', { state: 'manual', version: i.version }));
+    ipcMain.handle('update:open', () => shell.openExternal('https://github.com/meliksahenisozkaya/hizli-kasa/releases/latest'));
+  } else {
+    autoUpdater.autoDownload = true;
+    autoUpdater.autoInstallOnAppQuit = true;   // tıklanmasa bile program kapanınca kurulur
+    autoUpdater.on('update-available', i => send('update:status', { state: 'downloading', version: i.version }));
+  }
   autoUpdater.on('update-downloaded', i => send('update:status', { state: 'ready', version: i.version }));
   autoUpdater.on('error', e => console.error('Güncelleme hatası:', e && e.message));
   const check = () => autoUpdater.checkForUpdates().catch(() => {});   // internet yoksa sessizce geç
@@ -167,3 +180,4 @@ function setupAutoUpdate() {
 
 app.whenReady().then(() => { createWindow(); setupAutoUpdate(); });
 app.on('window-all-closed', () => app.quit());
+app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });

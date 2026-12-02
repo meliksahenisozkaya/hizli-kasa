@@ -15,6 +15,8 @@ contextBridge.exposeInMainWorld('kasa', {
   journalTrim: keepFrom => ipcRenderer.invoke('journal:trim', keepFrom),
   stateSave: obj => ipcRenderer.invoke('state:save', obj),
   stateRead: () => ipcRenderer.invoke('state:read'),
+  platform: process.platform,
+  openUpdatePage: () => ipcRenderer.invoke('update:open'),
   win: {
     minimize: () => ipcRenderer.send('win:min'),
     toggleMax: () => ipcRenderer.send('win:max'),
