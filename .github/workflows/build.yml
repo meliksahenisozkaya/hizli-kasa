@@ -1,4 +1,4 @@
-name: Windows EXE olustur
+name: Windows ve Mac surumu olustur
 on:
   push:
     branches: [main]
@@ -21,3 +21,20 @@ jobs:
         with:
           name: HizliKasa-Kurulum
           path: dist/*.exe
+  mac:
+    needs: build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run dist:mac
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HizliKasa-Mac
+          path: dist/*.dmg
