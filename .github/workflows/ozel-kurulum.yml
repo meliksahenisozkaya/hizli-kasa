@@ -1,0 +1,50 @@
+name: Ozel kurulum (bulut bilgili)
+
+# Elle çalıştırılır (Actions > "Ozel kurulum" > Run workflow).
+# Bulut bilgileri GitHub'daki FIREBASE_CONFIG gizli ayarından alınır; kaynak kodda boş kalır.
+# Çıkan kurulum dosyası TASLAK sürüme eklenir: yalnızca depo sahibi görür ve indirir,
+# otomatik güncelleme bu taslağı görmez.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ozel:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - name: Bulut bilgilerini yaz
+        shell: node {0}
+        env:
+          FB: ${{ secrets.FIREBASE_CONFIG }}
+        run: |
+          const fs = require('fs');
+          const raw = (process.env.FB || '').trim();
+          if (!raw) { console.error('FIREBASE_CONFIG gizli ayari bos. Settings > Secrets and variables > Actions bolumunden ekleyin.'); process.exit(1); }
+          let c; try { c = JSON.parse(raw); } catch (e) { console.error('FIREBASE_CONFIG gecerli JSON degil'); process.exit(1); }
+          const o = { projectId: c.projectId || '', apiKey: c.apiKey || '', email: c.email || '', password: c.password || '' };
+          fs.writeFileSync('renderer/firebase-config.js', '// Ozel kurulum: bulut bilgileri kurulumla gelir\nwindow.FIREBASE_DEFAULTS = ' + JSON.stringify(o) + ';\n');
+          console.log('Bulut bilgileri yazildi (proje: ' + o.projectId + ', e-posta: ' + (o.email ? 'var' : 'yok') + ', sifre: ' + (o.password ? 'var' : 'yok') + ')');
+      - name: Kurulum dosyasini derle
+        shell: bash
+        run: npx electron-builder --win --publish never '-c.win.artifactName=ReyonSatis-OZEL-Kurulum-${version}.${ext}'
+      - name: Taslak surume ekle (yalnizca siz gorursunuz)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          # Önceki özel kurulum taslaklarını temizle
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft and (.tag_name|startswith("ozel-"))) | .id'); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id" || true
+          done
+          gh release create "ozel-$V-$GITHUB_RUN_NUMBER" --draft --repo "$GITHUB_REPOSITORY" \
+            --title "Ozel kurulum (bulut bilgili) - $V" \
+            --notes "Bu kurulum dosyasinda bulut bilgileri hazir gelir. Yalnizca kendi bilgisayarlariniza kurun, baskasiyla paylasmayin. Taslak oldugu icin herkese acik degildir ve otomatik guncelleme bunu gormez." \
+            dist/ReyonSatis-OZEL-Kurulum-*.exe
