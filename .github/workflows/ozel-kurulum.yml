@@ -33,7 +33,7 @@ jobs:
           console.log('Bulut bilgileri yazildi (proje: ' + o.projectId + ', e-posta: ' + (o.email ? 'var' : 'yok') + ', sifre: ' + (o.password ? 'var' : 'yok') + ')');
       - name: Kurulum dosyasini derle
         shell: bash
-        run: npx electron-builder --win --publish never '-c.win.artifactName=ReyonSatis-OZEL-Kurulum-${version}.${ext}'
+        run: npx electron-builder --win --publish never '-c.nsis.artifactName=ReyonSatis-OZEL-Kurulum-${version}.${ext}'
       - name: Taslak surume ekle (yalnizca siz gorursunuz)
         shell: bash
         env:
