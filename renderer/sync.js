@@ -239,14 +239,15 @@ const Sync = (() => {
   // İlk bağlantıda: tüm ürünler, siparişler, ayarlar ve son 2 ayın satışları
   async function fullLoad() {
     const sum = { config: [] };
-    const d = new Date(); const from = new Date(d.getFullYear(), d.getMonth() - 1, 1).toISOString();
-    const sq = await query('sales', 'created_at', 'GREATER_THAN_OR_EQUAL', { stringValue: from }, 5000);
+    // Yeni cihaz tüm geçmişi indirir (sıfırlamadan önceki kayıtlar zaten atlanır)
+    const from = '2000-01-01T00:00:00.000Z';
+    const sq = await query('sales', 'created_at', 'GREATER_THAN_OR_EQUAL', { stringValue: from }, 20000);
     await apply('products', await fetchAll('products'), sum);
     await apply('sales', sq.rows, sum);
     await apply('orders', await fetchAll('orders'), sum);
     await apply('customers', await fetchAll('customers'), sum);
     await apply('cari', await fetchAll('cari'), sum);
-    await apply('cash_moves', (await query('cash_moves', 'created_at', 'GREATER_THAN_OR_EQUAL', { stringValue: from }, 5000)).rows, sum);
+    await apply('cash_moves', (await query('cash_moves', 'created_at', 'GREATER_THAN_OR_EQUAL', { stringValue: from }, 20000)).rows, sum);
     sum.config = await fetchAll('config');
     const since = sq.readTime || new Date().toISOString();
     const pull = {}; Object.keys(PULL_EVERY).forEach(c => { pull[c] = since; });

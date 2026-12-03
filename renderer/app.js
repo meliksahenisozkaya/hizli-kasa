@@ -2372,6 +2372,21 @@
     await DB.write([{ store: 'meta', value: { key: 'sale_no', value: 0 } }, { store: 'meta', value: { key: 'order_no', value: 0 } }, { store: 'meta', value: { key: 'held', value: [] } }]);
     saleNo = 0; lastSale = null;
   }
+  // Başka cihazdan gelen sıfırlama: yalnızca sıfırlama anından ÖNCEKİ kayıtlar silinir.
+  // (Yeni kurulan cihaz sıfırlamadan sonraki satışları silmemeli.)
+  async function wipeBefore(at) {
+    const ops = [];
+    for (const t of [...WIPE_SYNCED, 'stock_moves']) (await DB.all(t).catch(() => [])).forEach(r => { if (r.created_at && r.created_at < at) ops.push({ store: t, del: r.id }); });
+    const m = at.slice(0, 7);
+    (await DB.all('archives').catch(() => [])).forEach(a => { if (a.month < m) ops.push({ store: 'archives', del: a.month }); });
+    for (let i = 0; i < ops.length; i += 500) await DB.write(ops.slice(i, i + 500));
+    // fiş numarası kalan satışlara göre (sıfırlamadan sonra satış yoksa 1'den başlar)
+    const left = await DB.all('sales');
+    saleNo = left.reduce((x, s) => Math.max(x, Number(s.sale_no) || 0), 0);
+    await DB.setMeta('sale_no', saleNo);
+    if (lastSale && lastSale.created_at < at) { lastSale = null; return ops.length || 1; }
+    return ops.length;
+  }
   function afterWipe() {
     renderLastSale(); renderHeld(); updateApprBadge(); renderOrderStrip();
     if (currentTab === 'report') renderReport();
@@ -2437,7 +2452,10 @@
     for (const c of sum.config || []) {
       if (c.id === 'reset' && c.at) {
         const mine = await DB.getMeta('reset_at', '');
-        if (!mine || c.at > mine) { await wipeLocal(); await DB.setMeta('reset_at', c.at); afterWipe(); toast('Hareketler yönetici tarafından sıfırlandı', 'warn'); }
+        if (!mine || c.at > mine) {
+          const n = await wipeBefore(c.at); await DB.setMeta('reset_at', c.at);
+          if (n) { afterWipe(); if (mine) toast('Hareketler yönetici tarafından sıfırlandı', 'warn'); }
+        }
       }
       if (c.id === 'users' && Array.isArray(c.list)) {
         const cur = await DB.getMeta('users', null);
@@ -2732,6 +2750,11 @@
         else goHome();
       } else goHome();
       Sync.start();
+      // 1.23.1: önceki sürümde yeni cihazlarda silinen geçmişi bir kez buluttan yeniden indir
+      if (!(await DB.getMeta('resync_1231', false)) && (await Sync.cfg()).session) {
+        Sync.restore().then(async () => { await DB.setMeta('resync_1231', true); await loadAll(); renderLastSale(); if (currentTab === 'report') renderReport(); if (currentTab === 'credits') renderCredits(); })
+          .catch(e => console.error('yeniden indirme', e));
+      }
       if (recovered) toast(`Yedekten ${recovered} kayıt geri yüklendi, buluta gönderilecek`, 'ok');
       if (IS_WEB && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
       checkClock(); setInterval(checkClock, 5 * 60 * 1000);
