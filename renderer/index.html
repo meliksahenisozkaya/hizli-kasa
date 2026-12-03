@@ -65,14 +65,15 @@
     <div class="hero-band"></div>
     <div class="hero-inner">
       <div class="hero-brand"><span class="hero-logo"><img src="logo.jpg" alt="Özkaya"></span>
-        <div><div class="hero-title">Reyon Satış</div><div class="hero-sub">WEB · BULUT GİRİŞİ</div></div></div>
+        <div><div class="hero-title">Reyon Satış</div><div class="hero-sub" id="cgSub">WEB · BULUT GİRİŞİ</div></div></div>
       <form class="login-card" id="cloudForm" autocomplete="on">
-        <div class="hint">Kasa bilgisayarında kullandığınız bulut (Firebase) hesabıyla giriş yapın. Veriler kasa ile otomatik eşitlenir.</div>
+        <div class="hint" id="cgHint">Kasa bilgisayarında kullandığınız bulut (Firebase) hesabıyla giriş yapın. Veriler kasa ile otomatik eşitlenir.</div>
         <label>Proje ID<input id="cgProject" autocomplete="off" spellcheck="false"></label>
         <label>Web API anahtarı<input id="cgKey" autocomplete="off" spellcheck="false"></label>
         <label>E-posta<input id="cgEmail" type="email" autocomplete="username" spellcheck="false"></label>
         <label>Şifre<input id="cgPass" type="password" autocomplete="current-password"></label>
         <button type="submit" class="primary big" id="cgGo">Giriş yap</button>
+        <button type="button" class="ghost hidden" id="cgSkip">Şimdilik internetsiz devam et</button>
       </form>
     </div>
   </main>
@@ -88,6 +89,7 @@
         <label>Şifre<input id="lgP" type="password" autocomplete="off"></label>
         <button type="submit" class="primary big">Giriş Yap</button>
         <button type="button" class="link" id="lgBack">← Ana ekrana dön</button>
+        <button type="button" class="ghost hidden" id="lgCloud">Bu cihazı buluta bağla</button>
       </form>
     </div>
   </main>
@@ -354,6 +356,7 @@
 
   <button class="cart-jump" id="cartJump" type="button"><span id="cjCount">Sepet boş</span><span class="cj-r"><b id="cjTotal">0,00 ₺</b><span class="cj-go">Sepet ›</span></span></button>
   <script src="db.js"></script>
+  <script src="firebase-config.js"></script>
   <script src="sync.js"></script>
   <script src="receipt.js"></script>
   <script src="importer.js"></script>

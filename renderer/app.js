@@ -19,6 +19,8 @@
 
   // ---------- Durum ----------
   const IS_WEB = !!(window.kasa && window.kasa.isWeb);
+  // Kurulumla gelen bulut bilgileri (GitHub sürümünde boş; özel kurulumda dolu)
+  const FBD = window.FIREBASE_DEFAULTS || {};
   if (IS_WEB) { Sync.isWeb = true; document.body.classList.add('web'); }
   // Mac tarzı pencere çubuğu (masaüstü)
   if (window.kasa && window.kasa.win) {
@@ -180,7 +182,11 @@
     if (users.length && !cashier) return cashierLogin();
     role = null; mode = 'sale'; showTab('sale');
   }
-  function goLogin() { mode = 'home'; showTab('login'); $('#lgU').value = ''; $('#lgP').value = ''; setTimeout(() => $('#lgU').focus(), 30); }
+  function goLogin() {
+    mode = 'home'; showTab('login'); $('#lgU').value = ''; $('#lgP').value = ''; setTimeout(() => $('#lgU').focus(), 30);
+    if (!IS_WEB) Sync.cfg().then(c => $('#lgCloud').classList.toggle('hidden', !!c.session));
+  }
+  $('#lgCloud').onclick = () => showCloudGate();
   $('#goSale').onclick = goSale;
   $('#goAdmin').onclick = goLogin;
   $('#lgBack').onclick = goHome;
@@ -195,6 +201,10 @@
       beep(false);
       const f = $('#loginForm'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake');
       $('#lgP').value = ''; $('#lgP').focus();
+      if (!IS_WEB && !(await Sync.cfg()).session) {
+        $('#lgCloud').classList.remove('hidden');
+        return toast('Şifre hatalı. Bu cihaz buluta bağlı olmadığı için yönetici şifresi buluttan gelmedi — önce "Bu cihazı buluta bağla" ile giriş yapın.', 'err');
+      }
       return toast('Kullanıcı adı veya şifre hatalı', 'err');
     }
     role = 'admin'; mode = 'admin';
@@ -2290,8 +2300,8 @@
     } catch (_) {}
     sel.value = settings.printer;
     const c = await Sync.cfg();
-    $('#sbUrl').value = c.url; $('#sbKey').value = c.key;
-    $('#sbEmail').value = (c.session && c.session.email) || '';
+    $('#sbUrl').value = c.url || FBD.projectId || ''; $('#sbKey').value = c.key || FBD.apiKey || '';
+    $('#sbEmail').value = (c.session && c.session.email) || FBD.email || '';
     if (window.kasa) $('#appVersion').textContent = 'Sürüm ' + (await window.kasa.version()) + ' · Cihaz: ' + deviceId;
   }
   async function saveSettings() {
@@ -2449,16 +2459,38 @@
   });
 
   // ---------- Web: bulut hesabıyla giriş ----------
-  function showCloudGate() {
-    const cfg = window.WEB_CONFIG || {};
+  const gateCfg = () => IS_WEB ? (window.WEB_CONFIG || {}) : FBD;
+  async function showCloudGate() {
+    const cfg = gateCfg(), cur = await Sync.cfg();
     showTab('cloud');
     $('#cgProject').closest('label').classList.toggle('hidden', !!cfg.projectId);
     $('#cgKey').closest('label').classList.toggle('hidden', !!cfg.apiKey);
-    setTimeout(() => $('#cgEmail').focus(), 50);
+    if (!IS_WEB) {
+      $('#cgSub').textContent = 'BULUT GİRİŞİ';
+      $('#cgHint').textContent = 'Bu bilgisayarı buluta bağlayın: ürünler, satışlar, kullanıcılar ve yönetici şifresi buluttan gelir.';
+      $('#cgSkip').classList.remove('hidden');
+      if (!$('#cgProject').value) $('#cgProject').value = cur.url || '';
+      if (!$('#cgKey').value) $('#cgKey').value = cur.key || '';
+    }
+    if (!$('#cgEmail').value) $('#cgEmail').value = (cur.session && cur.session.email) || cfg.email || '';
+    setTimeout(() => ($('#cgEmail').value ? $('#cgPass') : $('#cgEmail')).focus(), 50);
+  }
+  $('#cgSkip').onclick = async () => { await DB.setMeta('cloud_skip', true); goHome(); };
+  // İlk açılışta kurulumla gelen bilgilerle kendiliğinden bağlan
+  async function autoCloud() {
+    if (!(FBD.projectId && FBD.apiKey && FBD.email && FBD.password)) return false;
+    try {
+      toast('Buluta bağlanılıyor...');
+      await Sync.login(FBD.projectId, FBD.apiKey, FBD.email, FBD.password);
+      const r = await Sync.restore();
+      await loadAll(); await loadPopularity();
+      toast(`Buluta bağlanıldı · ${r.products} ürün yüklendi`, 'ok');
+      return true;
+    } catch (e) { console.error(e); return false; }
   }
   $('#cloudForm').addEventListener('submit', async e => {
     e.preventDefault();
-    const cfg = window.WEB_CONFIG || {};
+    const cfg = gateCfg();
     const project = cfg.projectId || $('#cgProject').value, key = cfg.apiKey || $('#cgKey').value;
     const email = $('#cgEmail').value, pass = $('#cgPass').value;
     if (!project || !key || !email || !pass) return toast('Tüm alanları doldurun', 'err');
@@ -2693,7 +2725,12 @@
       await loadPopularity();
       await getAuth();
       renderChips(); renderCart(); renderLastSale(); updateApprBadge();
-      if (IS_WEB && !(await Sync.cfg()).session) showCloudGate(); else goHome();
+      if (!(await Sync.cfg()).session) {
+        if (IS_WEB) showCloudGate();
+        else if (await autoCloud()) goHome();
+        else if (!(await DB.getMeta('cloud_skip', false))) showCloudGate();
+        else goHome();
+      } else goHome();
       Sync.start();
       if (recovered) toast(`Yedekten ${recovered} kayıt geri yüklendi, buluta gönderilecek`, 'ok');
       if (IS_WEB && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
